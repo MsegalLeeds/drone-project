@@ -39,3 +39,6 @@ software/flight-controller/attitude.png
 
 cmake-build-*/
 /software/stm32/blue-led/double-blink-ram.hex
+
+# Regenerable ML datasets (see software/ml/README.md)
+/data/

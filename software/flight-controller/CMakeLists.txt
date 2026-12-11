@@ -166,6 +166,98 @@ add_test(
         COMMAND test_attitude_control_3d
 )
 
+# Higher-fidelity model: motor lag, inertia, tilted thrust, sensor noise.
+add_executable(test_quad_model
+        tests/test_quad_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+target_include_directories(test_quad_model PRIVATE include)
+target_link_libraries(test_quad_model m)
+
+add_test(NAME quad_model_tests COMMAND test_quad_model)
+
+add_executable(test_sensor_model
+        tests/test_sensor_model.c
+        src/simulation/sensor_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+target_include_directories(test_sensor_model PRIVATE include)
+target_link_libraries(test_sensor_model m)
+
+add_test(NAME sensor_model_tests COMMAND test_sensor_model)
+
+add_executable(test_altitude_controller
+        tests/test_altitude_controller.c
+        src/control/altitude_controller.c
+        src/simulation/sensor_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+target_include_directories(test_altitude_controller PRIVATE include)
+target_link_libraries(test_altitude_controller m)
+
+add_test(NAME altitude_controller_tests COMMAND test_altitude_controller)
+
+# Fault detection (ML). Weights come from software/ml/train_fault_model.py.
+set(FAULT_SIM_SOURCES
+        src/ml/fault_features.c
+        src/ml/fault_scenario.c
+        src/control/altitude_controller.c
+        src/simulation/sensor_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+add_executable(generate_fault_dataset
+        tools/generate_fault_dataset.c
+        ${FAULT_SIM_SOURCES}
+)
+
+target_include_directories(generate_fault_dataset PRIVATE include)
+target_link_libraries(generate_fault_dataset m)
+
+add_executable(test_fault_detector
+        tests/test_fault_detector.c
+        src/ml/fault_detector.c
+        ${FAULT_SIM_SOURCES}
+)
+
+target_include_directories(test_fault_detector PRIVATE include)
+target_link_libraries(test_fault_detector m)
+
+add_test(NAME fault_detector_tests COMMAND test_fault_detector)
+# LSM6DSO driver, tested against a fake sensor on a fake SPI bus.
+add_executable(test_lsm6dso
+        tests/test_lsm6dso.c
+        src/drivers/lsm6dso.c
+)
+
+target_include_directories(test_lsm6dso PRIVATE include)
+target_link_libraries(test_lsm6dso m)
+
+add_test(NAME lsm6dso_tests COMMAND test_lsm6dso)
+
 if(APPLE)
     add_subdirectory(../stm32 "${CMAKE_CURRENT_BINARY_DIR}/stm32")
 endif()

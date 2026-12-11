@@ -394,3 +394,33 @@ collective throttle
 The resulting collective throttle can then be combined with roll, pitch and yaw corrections by the existing Quad-X mixer.
 
 Before relying on altitude behavior for more realistic simulation, the model should also account for loss of vertical thrust while the aircraft is tilted.
+
+## December 2026: higher-fidelity simulation, altitude hold and on-board ML
+
+### Quad model and sensor model
+
+`QuadModel` (`src/simulation/quad_model.c`) adds physical units, first-order motor lag (35 ms), roll/pitch/yaw inertia, tilted thrust, horizontal motion, drag and ground contact. Each motor has an efficiency factor so a weak motor can be injected.
+
+`SensorModel` (`src/simulation/sensor_model.c`) adds seeded Gaussian noise, gyro and accelerometer bias, barometer noise, and vibration from each rotor at its own spin frequency. Each rotor has an imbalance factor so a damaged propeller can be injected.
+
+The legacy `SimulatedDrone` now loses lift when tilted, as noted under *Important limitations* above.
+
+Findings:
+
+- The existing attitude gains, unchanged, still level the new model with motor lag and realistic noise at 100 Hz to 1 kHz. The response is heavily over-damped: a 10° error takes about 1 s to settle. Retune with rig data.
+- Without altitude control the aircraft sinks during any bank, as expected.
+
+### Altitude hold
+
+`src/control/altitude_controller.c` turns a target altitude and a barometer reading into collective throttle.
+
+- An alpha-beta-gamma filter estimates altitude and vertical speed. Its prediction uses the last throttle command, and a third state learns how wrong that prediction is. The first version, a plain alpha-beta filter, lagged enough to make the loop oscillate. A version that predicted from throttle alone gave a biased speed estimate when the aircraft was heavier than assumed and failed to take off at 1.2 kg.
+- PI on altitude, with damping on the estimated speed so changing the target causes no derivative kick. The integral only runs within 1 m of the target and is clamped.
+- Throttle is divided by cos(roll)·cos(pitch), limited at 60° of bank.
+- Gains were chosen by sweeping the full simulated stack at 500 Hz. Results: 1.5 m climb with about 0.12 m overshoot, under 0.25 m loss during a 20° bank, a 20 % heavier aircraft corrected by the integral, and about 2 % throttle jitter from 10 cm barometer noise.
+
+### ML fault detection
+
+The first on-board ML pipeline is described in [software/ml/README.md](../software/ml/README.md). A 323-parameter neural network classifies 0.256 s windows of IMU and motor data as healthy, damaged propeller or weak motor. On held-out simulated flights it scores about 96 % per window and 99 % per flight. A depth-2 decision tree on the same features reaches 74 %, so the network is doing real work. Real-data accuracy is still unknown.
+
+The feature code exposed a float precision problem worth remembering for all on-chip statistics: sum-of-squares minus squared-mean cancels catastrophically when a signal such as accel_z sits near 9.8 with a few hundredths of variation. Features are now accumulated relative to each window's first sample.
