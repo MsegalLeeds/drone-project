@@ -317,6 +317,23 @@ static void test_roll_command_preserves_hover_thrust(void)
     assert(drone.roll_rate > 0.0f);
 }
 
+static void test_tilted_drone_loses_vertical_thrust(void)
+{
+    SimulatedDrone drone;
+
+    simulated_drone_init_attitude(&drone, 30.0f, 0.0f);
+
+    MotorOutputs motors = { 0.5f, 0.5f, 0.5f, 0.5f };
+
+    simulated_drone_step_motors(&drone, motors, 0.1f);
+
+    /*
+     * Hover throttle while banked 30 degrees only supplies
+     * cos(30) of the lift needed, so the drone sinks.
+     */
+    assert(drone.vertical_velocity < -0.1f);
+}
+
 static void test_zero_dt_does_not_change_state(void)
 {
     SimulatedDrone drone;
@@ -551,6 +568,7 @@ int main(void)
     test_zero_throttle_accelerates_downward();
     test_full_throttle_accelerates_upward();
     test_roll_command_preserves_hover_thrust();
+    test_tilted_drone_loses_vertical_thrust();
     test_pitch_initialization();
 
     test_stronger_rear_motors_produce_positive_pitch();

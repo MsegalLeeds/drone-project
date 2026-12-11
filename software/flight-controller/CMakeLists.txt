@@ -166,6 +166,38 @@ add_test(
         COMMAND test_attitude_control_3d
 )
 
+# Higher-fidelity model: motor lag, inertia, tilted thrust, sensor noise.
+add_executable(test_quad_model
+        tests/test_quad_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+target_include_directories(test_quad_model PRIVATE include)
+target_link_libraries(test_quad_model m)
+
+add_test(NAME quad_model_tests COMMAND test_quad_model)
+
+add_executable(test_sensor_model
+        tests/test_sensor_model.c
+        src/simulation/sensor_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+target_include_directories(test_sensor_model PRIVATE include)
+target_link_libraries(test_sensor_model m)
+
+add_test(NAME sensor_model_tests COMMAND test_sensor_model)
+
 if(APPLE)
     add_subdirectory(../stm32 "${CMAKE_CURRENT_BINARY_DIR}/stm32")
 endif()

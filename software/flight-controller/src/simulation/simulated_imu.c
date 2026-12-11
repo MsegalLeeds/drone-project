@@ -1,5 +1,9 @@
 #include "simulated_imu.h"
 
+#include <math.h>
+
+#define DEG_TO_RAD (3.14159265358979323846f / 180.0f)
+
 #define ROLL_DAMPING 1.5f
 #define PITCH_DAMPING 1.5f
 #define YAW_DAMPING 1.5f
@@ -198,8 +202,17 @@ void simulated_drone_step_motors(
         total_motor_output *
         MAX_MOTOR_THRUST;
 
+    /*
+     * Thrust tilts with the airframe, so only
+     * cos(roll)·cos(pitch) of it acts vertically.
+     */
+    float vertical_thrust =
+        total_thrust *
+        cosf(drone->roll_angle * DEG_TO_RAD) *
+        cosf(drone->pitch_angle * DEG_TO_RAD);
+
     float vertical_acceleration =
-        (total_thrust / DRONE_MASS) -
+        (vertical_thrust / DRONE_MASS) -
         GRAVITY;
 
     drone->vertical_velocity +=
