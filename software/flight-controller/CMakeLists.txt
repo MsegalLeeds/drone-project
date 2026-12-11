@@ -247,6 +247,16 @@ target_include_directories(test_fault_detector PRIVATE include)
 target_link_libraries(test_fault_detector m)
 
 add_test(NAME fault_detector_tests COMMAND test_fault_detector)
+# LSM6DSO driver, tested against a fake sensor on a fake SPI bus.
+add_executable(test_lsm6dso
+        tests/test_lsm6dso.c
+        src/drivers/lsm6dso.c
+)
+
+target_include_directories(test_lsm6dso PRIVATE include)
+target_link_libraries(test_lsm6dso m)
+
+add_test(NAME lsm6dso_tests COMMAND test_lsm6dso)
 
 if(APPLE)
     add_subdirectory(../stm32 "${CMAKE_CURRENT_BINARY_DIR}/stm32")
