@@ -198,6 +198,23 @@ target_link_libraries(test_sensor_model m)
 
 add_test(NAME sensor_model_tests COMMAND test_sensor_model)
 
+add_executable(test_altitude_controller
+        tests/test_altitude_controller.c
+        src/control/altitude_controller.c
+        src/simulation/sensor_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+target_include_directories(test_altitude_controller PRIVATE include)
+target_link_libraries(test_altitude_controller m)
+
+add_test(NAME altitude_controller_tests COMMAND test_altitude_controller)
+
 if(APPLE)
     add_subdirectory(../stm32 "${CMAKE_CURRENT_BINARY_DIR}/stm32")
 endif()
