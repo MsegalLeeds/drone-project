@@ -21,6 +21,8 @@ Tick a box after observing its result. The [build plan](plan.md) explains the co
 
 ## USB and IMU
 
+The [LSM6DSO driver](../../software/flight-controller/src/drivers/lsm6dso.c) is written and tested against a fake sensor. On the board it needs one function: an SPI1 transfer that pulls PA4 low, exchanges `len` bytes on PA5/PA6/PA7 (SPI mode 3, up to 10 MHz), then releases PA4. Pass that function to `lsm6dso_init()`. If init returns `LSM6DSO_ERR_WRONG_ID`, `last_id` shows what was read: 0x00 or 0xFF points to wiring, power or chip select.
+
 - [ ] Check the SparkFun SPI jumper and six basic connections with power off. Read 0x6C from WHO_AM_I after power-up.
 - [ ] Record still, tilted and rotating readings. Check gyro offsets, acceleration near 1 g at rest, units, signs and sample intervals.
 - [ ] Feed real readings to the existing C estimator. Watch roll and pitch follow the board, and the blue LED respond to tilt.
