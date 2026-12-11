@@ -215,6 +215,39 @@ target_link_libraries(test_altitude_controller m)
 
 add_test(NAME altitude_controller_tests COMMAND test_altitude_controller)
 
+# Fault detection (ML). Weights come from software/ml/train_fault_model.py.
+set(FAULT_SIM_SOURCES
+        src/ml/fault_features.c
+        src/ml/fault_scenario.c
+        src/control/altitude_controller.c
+        src/simulation/sensor_model.c
+        src/simulation/quad_model.c
+        src/control/flight_controller.c
+        src/control/pid.c
+        src/estimation/attitude.c
+        src/imu.c
+        src/mixer/mixer.c
+)
+
+add_executable(generate_fault_dataset
+        tools/generate_fault_dataset.c
+        ${FAULT_SIM_SOURCES}
+)
+
+target_include_directories(generate_fault_dataset PRIVATE include)
+target_link_libraries(generate_fault_dataset m)
+
+add_executable(test_fault_detector
+        tests/test_fault_detector.c
+        src/ml/fault_detector.c
+        ${FAULT_SIM_SOURCES}
+)
+
+target_include_directories(test_fault_detector PRIVATE include)
+target_link_libraries(test_fault_detector m)
+
+add_test(NAME fault_detector_tests COMMAND test_fault_detector)
+
 if(APPLE)
     add_subdirectory(../stm32 "${CMAKE_CURRENT_BINARY_DIR}/stm32")
 endif()
